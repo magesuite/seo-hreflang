@@ -11,6 +11,7 @@ class CmsPage implements EntityInterface
     protected \Magento\Cms\Api\Data\PageInterface $page;
     protected \Magento\Cms\Model\ResourceModel\Page\CollectionFactory $pageCollectionFactory;
     protected \MageSuite\SeoHreflang\Helper\Configuration $configuration;
+    protected array $cmsPagesByStore = [];
 
     public function __construct(
         \Magento\Cms\Api\Data\PageInterface $page,
@@ -75,13 +76,24 @@ class CmsPage implements EntityInterface
             return null;
         }
 
-        $page = $this->getCmsPage($store);
+        $page = $this->getCachedCmsPage($store);
 
         if ($page->getId()) {
             return $page;
         }
 
         return null;
+    }
+
+    protected function getCachedCmsPage(\Magento\Store\Api\Data\StoreInterface $store): ?\Magento\Cms\Api\Data\PageInterface
+    {
+        $cacheKey = sprintf('%s_%s_%s', $this->page->getId(), $this->page->getPageGroupIdentifier(), $store->getId());
+
+        if (!array_key_exists($cacheKey, $this->cmsPagesByStore)) {
+            $this->cmsPagesByStore[$cacheKey] = $this->getCmsPage($store);
+        }
+
+        return $this->cmsPagesByStore[$cacheKey];
     }
 
     protected function getCmsPage(\Magento\Store\Api\Data\StoreInterface $store): ?\Magento\Cms\Api\Data\PageInterface
